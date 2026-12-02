@@ -7,6 +7,10 @@ defmodule Ortex do
   """
 
   @doc """
+  `intra_threads` optionally bounds CPU intra-operator parallelism: 0 retains
+  runtime defaults; 1 executes on the calling thread without an intra-op worker pool.
+  Values must be integers in 0..2_147_483_647. This is not a process-wide thread cap.
+
   Load an `Ortex.Model` from disk. Optionally pass the execution providers as a list
   of descending priority and graph optimization level 1-3. Any graph optimization level
   beyond the range of 1-3 will disable graph optimization.
@@ -25,7 +29,7 @@ defmodule Ortex do
       iex> Ortex.load("./models/tinymodel.onnx", [:cpu], 0)
 
   """
-  defdelegate load(path, eps \\ [:cpu], opt \\ 3), to: Ortex.Model
+  defdelegate load(path, eps \\ [:cpu], opt \\ 3, intra_threads \\ 0), to: Ortex.Model
 
   @doc """
   Run a forward pass through a model.
