@@ -2,6 +2,29 @@ defmodule OrtexTest do
   use ExUnit.Case
   doctest Ortex
 
+  test "an explicit intra-op thread count preserves model outputs" do
+    path = "./models/tinymodel.onnx"
+    inputs = {Nx.broadcast(Nx.tensor(0, type: :s32), {1, 100}), Nx.broadcast(0.0, {1, 100})}
+
+    output_bytes = fn model ->
+      model |> Ortex.run(inputs) |> Tuple.to_list() |> Enum.map(&Nx.to_binary/1)
+    end
+
+    expected = output_bytes.(Ortex.load(path, [:cpu], 3))
+
+    for threads <- [0, 1, 2] do
+      assert output_bytes.(Ortex.load(path, [:cpu], 3, threads)) == expected
+    end
+  end
+
+  test "invalid intra-op thread counts are rejected at load time" do
+    for threads <- [-1, 0.5, "1", 2_147_483_648] do
+      assert_raise ArgumentError, fn ->
+        Ortex.load("./models/tinymodel.onnx", [:cpu], 3, threads)
+      end
+    end
+  end
+
   @tag :resnet50
   test "resnet50" do
     model = Ortex.load("./models/resnet50.onnx")

@@ -22,9 +22,13 @@ fn init(
     model_path: String,
     eps: Vec<Atom>,
     opt: i32,
+    intra_threads: i32,
 ) -> NifResult<ResourceArc<model::OrtexModel>> {
+    if intra_threads < 0 {
+        return Err(rustler::Error::BadArg);
+    }
     let eps = utils::map_eps(env, eps);
-    let model = model::init(model_path, eps, opt)
+    let model = model::init(model_path, eps, opt, intra_threads as usize)
         .map_err(|e| rustler::Error::Term(Box::new(e.to_string())))?;
     Ok(ResourceArc::new(model))
 }
